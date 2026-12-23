@@ -63,7 +63,7 @@ the evidence, not people.
 | --- | --- |
 | [§4](#4-lessons-learned) | Lessons `L-01 … L-19` |
 | [§5](#5-decision-register) | Decisions, in the order they were taken |
-| [§6](#6-record-by-phase) | Record by phase: P0–P7, P8, P8J, P9, P10, P10b–e, P11–P15, M1–M2, GUI, investigations, documentation |
+| [§6](#6-record-by-phase) | Record by phase: P0–P7, P8, P8J, P9, P10, P10b–e, P11–P15, M1–M3, GUI, investigations, documentation |
 
 ---
 
@@ -215,7 +215,7 @@ the evidence, not people.
 - **Origin**: P10 (kernel + Γ(ω) regenerated all eight fixtures once);
   `grid_expected.csv` predated the FIFO fix of ADR 0020 (fixed 2026-10-01);
   `channel_loaded` predates the later 2048-sample change (fails in Fortran and
-  Rust until regenerated).
+  Rust until regenerated; done 2026-12-23, M3).
 - **Applies when**: planning a numerical default change.
 
 #### L-20 — Test a new coupling term for passivity where it dominates
@@ -757,6 +757,29 @@ authoritative text is in the ADR; this is the quick index.
   item 2).
 - **Lesson**: L-01, L-17. Closes near-term items 2 (partly), 3 and 4 raised
   by INV-2026-11-02.
+
+#### M3 — `channel_loaded` fixture regenerated (2026-12-23)
+
+- **Delivered**: `common/channel_loaded_expected.csv` at the case's 2048
+  samples (20480 rows; it held 512 samples, 5120 rows), written by gfortran
+  13.3 with `-O2 -fopenmp`.
+- **Evidence**: with `fftPoints: 512` the current solver reproduces the old
+  fixture to about 1e-10 of each peak, so only the sampling had changed. Old
+  and new agree to 6e-6 of the peak up to 25 µs; after that the old record is
+  distorted by its own end (51.1 µs): injected current at 40 µs 1517 A, against
+  2222 A for the prescribed ramp and in the new record. V/I at the base from
+  1.5 to 5 µs is unchanged (validation/channel-validation.md §3).
+  `test_common_cases` passes with gfortran 13.3; an ifx build of the same
+  golden cases passes 76/76.
+- **Findings**: (1) the last 5 % or so of the record is the NLT artefact of
+  INV-2026-11-02 (1.5e10 V at the last sample): a regression pin, not physics.
+  Rounding shows there: gfortran `-O3 -march=native` differs by up to 7.3e-7,
+  and Rust exceeds 1e-6 on 35 rows (`i1` of `ch_e1`, 194.8–199.8 µs, at most
+  1.7e-6). (2) `test_cross_section` and `test_crossmedium` crash (SIGSEGV)
+  with gfortran 13.3 `-O2 -fopenmp`, also with an unlimited stack; they do not
+  read this fixture. Not diagnosed.
+- **Open**: both findings (roadmap, Maintenance).
+- **Lesson**: L-13.
 
 ### Legacy and project decisions
 

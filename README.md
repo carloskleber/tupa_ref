@@ -312,7 +312,7 @@ them). Measured at Phase 11 (engineering log P11); later Fortran-only features a
 | Two-node sources: `returnNode` current dipole, delta-gap voltage, `quantity` (ADR 0025) | ✔ | ✔ | lag (refuses the fields) |
 | `channels` block in the results JSON | ✔ | ✔ | — |
 | Grounding-safety outputs (Phase 11, ADR 0027): `observation` block — surface potentials, GPR, touch and step voltage, step map — and `<case>_potentials.*` | ✔ (harmonic) | ✔ (harmonic) | lag (refuses the block) |
-| Golden fixtures in `common/` met at 1e-6 | all but `channel_loaded` (its fixture predates the case's later 2048-sample setting; fails in Fortran and Rust alike until regenerated) | all but `channel_loaded` (same) | harmonic ones (`grid`, `portela1997`, `portela1997_ideal`, `rod`, `portelaMesh`); the Phase 9 transient and Phase 10b channel ones lag (`julia/README.md`) |
-| Test suite | 19 programs; 18 pass, `test_common_cases` fails on the stale `channel_loaded` fixture only | 112 tests; all pass but `channel_loaded` | 253 tests, all pass |
+| Golden fixtures in `common/` met at 1e-6 | all | all but `channel_loaded` (35 of 20480 rows, at most 1.7e-6, in the NLT end-of-record artefact; log M3) | harmonic ones (`grid`, `portela1997`, `portela1997_ideal`, `rod`, `portelaMesh`); the Phase 9 transient and Phase 10b channel ones lag (`julia/README.md`) |
+| Test suite | 32 programs; 30 pass with gfortran 13.3 `-O2 -fopenmp`, `test_cross_section` and `test_crossmedium` crash there (log M3) | 112 tests; all pass but `channel_loaded` | 253 tests, all pass |
 | Linear algebra / quadrature | LAPACK; in-repo GK 7/15 and Bessel (ADR 0031) | in-repo LU, line-by-line GK 7/15 port, no external numerics | LAPACK LU via `LinearAlgebra`, line-by-line GK 7/15 port |
 | Role | reference; also builds the CLI used by the GUI | conformance port (ADR 0022) | contributed prototype, follow-along port (Phase 8J) |

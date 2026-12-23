@@ -147,7 +147,9 @@ carries a Rust item; lags are recorded in the conformance table above.
   evaluation), `Electrode::loading`, `Source::return_node` and
   `TransientSource::{return_node, is_voltage}`, `study::injection_patterns`
   and the two-node voltage constraint, the `channels` block of the results
-  JSON. The calibrated `channel_loaded` fixture matches too.
+  JSON. The calibrated `channel_loaded` fixture matches
+  except for 35 rows (at most 1.7e-6) in the end-of-record artefact of the NLT
+  (log M3).
 
 - **ROADMAP Phase 10** ([ADR 0024](../docs/adr/0024-phase10-numerics.md)) —
   **implemented, no lag**: `impedance::geometry_factor_1d` (line-by-line the
