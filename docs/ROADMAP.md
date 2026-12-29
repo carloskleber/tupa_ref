@@ -109,7 +109,7 @@ Delivered and decided: log entry P8 ([ADR 0022](adr/0022-rust-implementation.md)
    physics is signed off; the Fortran-side structure dump; **cut the
    conformance tag** (on the current fixture set).
    This closes Milestone 8b and gives the Julia port a sharper target.
-   Write the ADR. Regenerate the stale `channel_loaded` fixture (log L-13).
+   Write the ADR.
 9. **Cross-implementation report** — **S**, **partial**. `docs/validation/
    fortran-vs-rust.md`: every runnable `common/` case, Rust vs Fortran, plus the
    three-way comparison on the Grcev ℓ = 10 m cases and `portela1997_transient`
@@ -629,8 +629,9 @@ loss; corona on the fittings. V-strings and double strings are two or more
   relative error) and the 40× parity run. `K₀/K₁` follow with Phase 12
   item 2.
 - **Known test failures** (not regressions; see the log entries cited):
-  - `test_common_cases` on `channel_loaded`: the fixture is older than the
-    case (log L-13). Regenerate it with Phase 8 item 1.
+  - `test_cross_section` and `test_crossmedium` crash (SIGSEGV) with
+    gfortran 13.3 `-O2 -fopenmp`, and pass with gfortran 16.2; not diagnosed
+    (log M3).
   - Under the release flags of `build.sh` (fast-math), the harmonic fixtures
     of `channel_tower` and `channel_tower_gap` drift past 1e-6 and the
     `channel_loaded` transient differs (log L-02, M2). The gate runs the
@@ -640,6 +641,10 @@ loss; corona on the fittings. V-strings and double strings are two or more
   - `test_bessel` and `test_impedance` assert NaN/Inf results and cannot run
     under `-ffinite-math-only` (log L-01).
   - GUI: `test_load_portela_mesh_element` (title `portelaMesh` vs `m`).
+- **Scale of the NLT fixture comparison** (ADR 0033). The peak that sets the
+  floor includes the record-end artefact. With the peak of the compared part,
+  Rust misses 1e-6 on `channel_tower` (10 rows) and `channel_tower_gap`
+  (2 rows), by at most 2.7e-6. Find the cause, then change the scale.
 
 ### Near-term work
 

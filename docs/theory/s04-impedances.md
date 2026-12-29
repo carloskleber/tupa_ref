@@ -13,21 +13,27 @@ $B_1B_2$, length $l_b$, both in the same medium. $R_{ab}$ is the distance betwee
 the integration points on the two axes (or axis-to-surface for self terms).
 
 **Transversal.** Segment *b* leaks $I_t/l_b$ per metre. By §3 its potential at
-a point of *a* is $\int_b (I_t/l_b)\,e^{-\gamma R}/(4\pi W R)\,d\ell_b$. The
-model needs one number per segment, so this potential is averaged over the
+a point of *a* is
+
+$$\int_b \frac{I_t}{l_b} \frac{e^{-\gamma R}}{4\pi W R}\,d\ell_b$$
+
+The model needs one number per segment, so this potential is averaged over the
 length of *a* (a second integral, divided by $l_a$). Dividing by $I_t$:
 
-$$Z_t(a,b) = \frac{1}{4\pi l_a l_b (\sigma + j\omega\varepsilon)} \iint \frac{\exp(-\gamma R_{ab})}{R_{ab}} \, d\ell_a \, d\ell_b$$
+$$Z_t(a,b) = \frac{1}{4\,\pi \,l_a \,l_b (\sigma + j\omega\varepsilon)} \iint \frac{\exp(-\gamma R_{ab})}{R_{ab}} \, d\ell_a \, d\ell_b$$
 
 **Longitudinal.** Segment *b* carries $I_\ell$ along its axis and produces the
 vector potential $\mathbf{A}$ of §3. The induced field $-j\omega\mathbf{A}$,
 projected on the axis of *a* and integrated along it, is the voltage that *b*
 induces along *a*. Per unit current:
 
-$$Z_\ell(a,b) = \frac{j\omega\mu}{4\pi} \iint \frac{\exp(-\gamma R_{ab})}{R_{ab}} \, (d\ell_a \cdot d\ell_b)$$
+$$Z_\ell(a,b) = \frac{j\,\omega\,\mu}{4\pi} \iint \frac{\exp(-\gamma R_{ab})}{R_{ab}} \, (d\ell_a \cdot d\ell_b)$$
 
-For straight segments $d\ell_a \cdot d\ell_b = \cos \theta_{ab} \, d\ell_a \, d\ell_b$ with $\theta_{ab}$ the
-(constant) angle between the segment directions.
+For straight segments,
+
+$$d\ell_a \cdot d\ell_b = \cos \theta_{ab} \, d\ell_a \, d\ell_b$$
+
+with $\theta_{ab}$ the (constant) angle between the segment directions.
 
 Compare the two prefactors. $Z_t$ carries $1/W$: it falls with frequency in a
 dielectric (a capacitive coupling) and is flat in a conductor (a resistive
@@ -38,13 +44,17 @@ section exploits.
 ## 4.1 Geometry-factor separation
 
 Evaluating the complex double integral at every frequency is expensive. TUPÃ
-uses the separation introduced in [3]: write $R_{ab} = \bar{R}_{ab} + \Delta R$, where $\bar{R}_{ab}$
+uses the separation introduced in [3]:
+
+$$R_{ab} = \bar{R}_{ab} + \Delta R$$
+
+where $\bar{R}_{ab}$
 is the distance between segment midpoints. When the propagation factor varies
 little over the segments ($|\gamma| \cdot \Delta R \ll 1$), it can be pulled out of the integral
 at the mean distance:
 
-$$Z_t(a,b) \approx \frac{\exp(-\gamma\bar{R}_{ab})}{4\pi l_a l_b (\sigma + j\omega\varepsilon)} \cdot g(a,b)$$
-$$Z_\ell(a,b) \approx \frac{j\omega\mu \exp(-\gamma\bar{R}_{ab})}{4\pi} \cdot \cos \theta_{ab} \cdot g(a,b)$$
+$$Z_t(a,b) \approx \frac{\exp(-\gamma\bar{R}_{ab})}{4\,\pi \,l_a \,l_b (\sigma + j\omega\varepsilon)} \cdot g(a,b)$$
+$$Z_\ell(a,b) \approx \frac{j\,\omega\,\mu \exp(-\gamma\bar{R}_{ab})}{4\pi} \cdot \cos \theta_{ab} \cdot g(a,b)$$
 
 with the **geometry factor**, a purely real, frequency-independent quantity:
 

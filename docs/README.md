@@ -64,6 +64,7 @@ the [engineering log](engineering_log.md).
 | [0030](adr/0030-cross-section-internal-impedance.md) | Cross-section internal-impedance entries (`crossSections`, equivalent radius) | Accepted |
 | [0031](adr/0031-remove-slatec-native-bessel.md) | Remove SLATEC: native I₀/I₁ ratio for the internal impedance | Accepted |
 | [0032](adr/0032-excitation-rise-time.md) | Optional excitation rise time (`signal.riseTime`) against the NLT record-end artefact | Accepted |
+| [0033](adr/0033-nlt-record-end-in-fixture-comparison.md) | The last 10 % of an NLT record is left out of the fixture comparison | Accepted |
 
 FORD API documentation is generated from the Fortran sources
 (`fortran/Tupa.md`).

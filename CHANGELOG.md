@@ -22,6 +22,12 @@ numerics, which move result files.
   and with `imageModel: "ideal"` both mixed terms are now zero. Default
   studies (`"none"`) do not move. New cases `common/aerial_buried_cross.json`
   and `aerial_buried_cross_short.json`.
+- **Golden fixture `channel_loaded_expected.csv` regenerated** at the case's
+  2048 samples (it still held 512). The solver did not change: the old fixture
+  is reproduced by running the case with `fftPoints: 512`. The end of the
+  record (about the last 5 %) is the known NLT artefact and has no physical
+  meaning, and it depends on the compiler: the fixture comparison of NLT cases
+  now leaves out the last 10 % of the record (ADR 0033).
 
 ### Added
 

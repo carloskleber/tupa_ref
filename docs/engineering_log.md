@@ -63,7 +63,7 @@ the evidence, not people.
 | --- | --- |
 | [§4](#4-lessons-learned) | Lessons `L-01 … L-19` |
 | [§5](#5-decision-register) | Decisions, in the order they were taken |
-| [§6](#6-record-by-phase) | Record by phase: P0–P7, P8, P8J, P9, P10, P10b–e, P11–P15, M1–M2, GUI, investigations, documentation |
+| [§6](#6-record-by-phase) | Record by phase: P0–P7, P8, P8J, P9, P10, P10b–e, P11–P15, M1–M4, GUI, investigations, documentation |
 
 ---
 
@@ -215,7 +215,7 @@ the evidence, not people.
 - **Origin**: P10 (kernel + Γ(ω) regenerated all eight fixtures once);
   `grid_expected.csv` predated the FIFO fix of ADR 0020 (fixed 2026-10-01);
   `channel_loaded` predates the later 2048-sample change (fails in Fortran and
-  Rust until regenerated).
+  Rust until regenerated; done 2026-12-23, M3).
 - **Applies when**: planning a numerical default change.
 
 #### L-20 — Test a new coupling term for passivity where it dominates
@@ -339,6 +339,7 @@ authoritative text is in the ADR; this is the quick index.
 | 2026-11-14 | Theory split into chapters under `theory/` with stable § numbers; dates and history only in this log; roadmap holds state and plan | DOC-2026-11-14, L-18 |
 | 2026-11-20 | Insulator strings: one `insulator` element, two kinds. Cap-and-pin: one `ring` per floating cap-pin assembly, pure-C `branch` per unit, end fittings are the terminals, ring radius = metal cap. Long rod: distributed series-C chain from the core `ε_r`, grading rings inside the element. Linear (no flashover), lossless in v1 | P16 |
 | 2026-11-20 | Mixed air–soil constants are the geometric mean √(c^a τ_a)·√(c^s τ_s), τ = 1 + Γ; the direct-only `Zℓ` was non-passive | P14-2026-11-20, ADR 0029 amendment |
+| 2026-12-29 | NLT fixtures: the last 10 % of the record is not compared; tolerance and scale unchanged | M4, ADR 0033 |
 
 ---
 
@@ -757,6 +758,49 @@ authoritative text is in the ADR; this is the quick index.
   item 2).
 - **Lesson**: L-01, L-17. Closes near-term items 2 (partly), 3 and 4 raised
   by INV-2026-11-02.
+
+#### M3 — `channel_loaded` fixture regenerated (2026-12-23)
+
+- **Delivered**: `common/channel_loaded_expected.csv` at the case's 2048
+  samples (20480 rows; it held 512 samples, 5120 rows), written by gfortran
+  13.3 with `-O2 -fopenmp`.
+- **Evidence**: with `fftPoints: 512` the current solver reproduces the old
+  fixture to about 1e-10 of each peak, so only the sampling had changed. Old
+  and new agree to 6e-6 of the peak up to 25 µs; after that the old record is
+  distorted by its own end (51.1 µs): injected current at 40 µs 1517 A, against
+  2222 A for the prescribed ramp and in the new record. V/I at the base from
+  1.5 to 5 µs is unchanged (validation/channel-validation.md §3).
+  `test_common_cases` passes with gfortran 13.3; an ifx build of the same
+  golden cases passes 76/76.
+- **Findings**: (1) the last 5 % or so of the record is the NLT artefact of
+  INV-2026-11-02 (1.5e10 V at the last sample): a regression pin, not physics.
+  Rounding shows there: gfortran `-O3 -march=native` differs by up to 7.3e-7,
+  and Rust exceeds 1e-6 on 35 rows (`i1` of `ch_e1`, 194.8–199.8 µs, at most
+  1.7e-6). (2) `test_cross_section` and `test_crossmedium` crash (SIGSEGV)
+  with gfortran 13.3 `-O2 -fopenmp`, also with an unlimited stack; they do not
+  read this fixture. Not diagnosed.
+- **Check with gfortran 16.2** (2026-12-29, `-O2 -fopenmp`): 31 of 32 test
+  programs pass, including the two that crash with 13.3. `test_common_cases`
+  fails on `channel_loaded` only: 9 rows (`i1` of `ch_e1`, 203.2–204.4 µs)
+  exceed 1e-6, by at most 1.3e-6. Before 190 µs the largest difference is
+  2.5e-7. One and eight threads give identical files.
+- **Open**: finding (2) (roadmap, Maintenance). Finding (1) is closed by M4.
+- **Lesson**: L-13.
+
+#### M4 — NLT record end left out of the fixture comparison (2026-12-29)
+
+- **Delivered**: for NLT cases the Fortran and Rust suites compare the values
+  of the first 90 % of the record; after that, only the row keys and
+  finiteness. A test on a ten-sample record pins the rule in both.
+- **Evidence**: with gfortran 16.2 `-O2 -fopenmp` all 32 Fortran test programs
+  pass; all 114 Rust tests pass. Before 90 % of the `channel_loaded` record
+  the largest difference is 2.5e-7 (Fortran) and 3.4e-7 (Rust).
+- **Finding**: the peak that sets the comparison floor includes the artefact.
+  With the peak of the compared part, Rust misses 1e-6 on 10 rows of
+  `channel_tower` and 2 rows of `channel_tower_gap` (at most 2.7e-6).
+- **Open**: that finding (roadmap, Maintenance).
+- **Lesson**: L-05, L-10.
+- **Refs**: ADR 0033.
 
 ### Legacy and project decisions
 

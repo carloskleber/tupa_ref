@@ -7,6 +7,7 @@ program test_common_cases
   !! common/ "_expected.csv" fixtures for the three new common/ cases.
   !! Transient fixtures (ROADMAP Phase 9, ADR 0015 amendment 2026-09-30:
   !! `time_s,quantity,id,value` shape) are compared by `compareTransientCase`.
+  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
   use tupa
   use mStudy
   use mResultsWriter
@@ -112,7 +113,7 @@ program test_common_cases
   call compareTransientCase("portela1997_transient_hann_time")
   call compareTransientCase("portela1997_transient_multi")
   call compareTransientCase("portela1997_transient_signals")
-  call compareTransientCase("portela1997_transient_nlt")
+  call compareTransientCase("portela1997_transient_nlt", nlt=.true.)
 
   ! ROADMAP Phase 10 item 6: the 32x32 m grid (185 nodes, 200 electrodes) end
   ! to end, harmonic sweep and scan-fed transient, through the CLI path
@@ -122,14 +123,16 @@ program test_common_cases
   ! Chen/Baba configuration, and a speed-calibrated graded channel, whose
   ! fixture therefore pins the calibration too), then a tower strike with
   ! two-node current and voltage sources, harmonic and transient
-  call compareTransientCase("channel_unloaded")
-  call compareTransientCase("channel_loaded")
-  call compareHarmonicAndTransientCase("channel_tower", "channel_tower: two-node current source")
-  call compareHarmonicAndTransientCase("channel_tower_gap", "channel_tower_gap: delta-gap voltage source")
+  call compareTransientCase("channel_unloaded", nlt=.true.)
+  call compareTransientCase("channel_loaded", nlt=.true.)
+  call compareHarmonicAndTransientCase("channel_tower", "channel_tower: two-node current source", nlt=.true.)
+  call compareHarmonicAndTransientCase("channel_tower_gap", "channel_tower_gap: delta-gap voltage source", nlt=.true.)
 
   ! ROADMAP Phase 11: grounding-safety outputs — the harmonic sweep and the
   ! observation results (potentials, GPR, touch, step) of a 16x16 m grid
   call compareObservationCase("grid_safety")
+
+  call checkRecordEndRule()
 
   call test_summary()
 
@@ -172,12 +175,13 @@ contains
     end block
   end subroutine compareCase
 
-  subroutine compareHarmonicAndTransientCase(stem, label)
+  subroutine compareHarmonicAndTransientCase(stem, label, nlt)
     !! Run `../common/<stem>.json` through `runFromFile` — which honours its
     !! `outputs` filter and writes both result sets — and diff the harmonic
     !! CSV against `<stem>_expected.csv` and the transient CSV against
-    !! `<stem>_transient_expected.csv`.
+    !! `<stem>_transient_expected.csv` (`nlt`: see `transientCsvMatches`).
     character(len=*), intent(in) :: stem, label
+    logical, intent(in), optional :: nlt
     logical :: exists
     integer :: u, k
     character(len=256) :: outFiles(4)
@@ -195,7 +199,7 @@ contains
                  "numeric drift between a fresh run and the checked-in fixture")
     call test_ok("transient CSV matches expected fixture within tolerance", &
                  transientCsvMatches(trim(stem) // "_transient_results.csv", &
-                                     "../common/" // stem // "_transient_expected.csv", 1.0d-6), &
+                                     "../common/" // stem // "_transient_expected.csv", 1.0d-6, nlt), &
                  "numeric drift between a fresh run and the checked-in fixture")
 
     do k = 1, size(outFiles)
@@ -313,12 +317,13 @@ contains
     read(text(c+1:), *) im
   end subroutine splitReIm
 
-  subroutine compareTransientCase(caseName)
+  subroutine compareTransientCase(caseName, nlt)
     !! Run `../common/<caseName>.json` through the CLI entry point
     !! (`runFromFile`, which writes `<caseName>_transient_results.csv` to
     !! the working directory) and diff the tidy transient CSV against
     !! `../common/<caseName>_expected.csv` (`transientCsvMatches`).
     character(len=*), intent(in) :: caseName
+    logical, intent(in), optional :: nlt
     character(len=256) :: freshCsv, freshJson
     logical :: exists
     integer :: u
@@ -331,7 +336,7 @@ contains
     freshCsv  = caseName // "_transient_results.csv"
     freshJson = caseName // "_transient_results.json"
     call test_ok("fresh transient CSV matches expected fixture within tolerance", &
-                 transientCsvMatches(trim(freshCsv), "../common/" // caseName // "_expected.csv", 1.0d-6), &
+                 transientCsvMatches(trim(freshCsv), "../common/" // caseName // "_expected.csv", 1.0d-6, nlt), &
                  "numeric drift between a fresh run and the checked-in fixture")
 
     inquire(file=trim(freshCsv), exist=exists)
@@ -346,20 +351,70 @@ contains
     end if
   end subroutine compareTransientCase
 
-  logical function transientCsvMatches(freshFile, expectedFile, reltol) result(ok)
+  subroutine checkRecordEndRule()
+    !! Pin the rule of ADR 0033 on a ten-sample record: with `nlt` a changed
+    !! value is accepted after 90 % of the record and refused before it;
+    !! without `nlt`, and for a non-finite value, it is refused everywhere.
+    character(len=*), parameter :: refCsv = "test_record_end_ref.csv", badCsv = "test_record_end_bad.csv"
+    integer :: u
+
+    call test_init("NLT record-end rule of the transient comparison (ADR 0033)")
+    call writeRecord(refCsv, 0, "2.0")
+    call writeRecord(badCsv, 10, "3.0")
+    call test_ok("nlt: a different last sample is not compared", &
+                 transientCsvMatches(badCsv, refCsv, 1.0d-6, .true.), "tail must be skipped")
+    call test_ok("fft: a different last sample is refused", &
+                 .not. transientCsvMatches(badCsv, refCsv, 1.0d-6), "full record must be compared")
+    call writeRecord(badCsv, 9, "3.0")
+    call test_ok("nlt: a different sample at 90 % is refused", &
+                 .not. transientCsvMatches(badCsv, refCsv, 1.0d-6, .true.), "sample must be compared")
+    call writeRecord(badCsv, 10, "NaN")
+    call test_ok("nlt: a non-finite last sample is refused", &
+                 .not. transientCsvMatches(badCsv, refCsv, 1.0d-6, .true.), "tail must be finite")
+    open(newunit=u, file=refCsv, status="old")
+    close(u, status="delete")
+    open(newunit=u, file=badCsv, status="old")
+    close(u, status="delete")
+  end subroutine checkRecordEndRule
+
+  subroutine writeRecord(fileName, changed, text)
+    !! Ten samples of value 2 at t = 1..10; sample `changed` holds `text`.
+    character(len=*), intent(in) :: fileName, text
+    integer, intent(in) :: changed
+    integer :: u, i
+
+    open(newunit=u, file=fileName, status="replace", action="write")
+    write(u, '(A)') "time_s,quantity,id,value"
+    do i = 1, 10
+      if (i == changed) then
+        write(u, '(I0,A)') i, ".0,voltage,n," // text
+      else
+        write(u, '(I0,A)') i, ".0,voltage,n,2.0"
+      end if
+    end do
+    close(u)
+  end subroutine writeRecord
+
+  logical function transientCsvMatches(freshFile, expectedFile, reltol, nlt) result(ok)
     !! Compare two tidy transient CSVs (`time_s,quantity,id,value`, ADR
     !! 0015) row by row: same header and row count, identical text fields
     !! (time, quantity, id) per row, and values within
     !! reltol · max(|expected|, 1e-3 · peak), where peak is the largest
     !! |expected| of that (quantity, id) series — the floor keeps samples
     !! near a zero crossing from turning round-off into failures.
+    !! With `nlt` (cases using `transform: "nlt"`) the values after
+    !! `NLT_COMPARED` of the record only have to be finite: the end of an NLT
+    !! record amplifies round-off by up to N² (ADR 0033).
     character(len=*), intent(in) :: freshFile, expectedFile
     real(8), intent(in) :: reltol
+    logical, intent(in), optional :: nlt
+    real(8), parameter :: NLT_COMPARED = 0.9d0
     character(len=128), allocatable :: fKey(:), eKey(:), eSeries(:)
     real(8), allocatable :: fVal(:), eVal(:)
     character(len=256) :: fHead, eHead
     character(len=128) :: series
-    real(8) :: peak
+    real(8) :: peak, tEnd
+    real(8), allocatable :: t(:)
     integer :: i, j
 
     call readTransientCsv(freshFile, fHead, fKey, fVal)
@@ -369,12 +424,27 @@ contains
     ok = all(fKey == eKey)
     if (.not. ok) return
 
+    allocate(t(size(eKey)))
+    do i = 1, size(eKey)
+      read(eKey(i)(1:index(eKey(i), ",") - 1), *) t(i)
+    end do
+    tEnd = huge(1.0d0)
+    if (present(nlt)) then
+      if (nlt) tEnd = NLT_COMPARED * maxval(t)
+    end if
+
     ! series name = "quantity,id" (the key without its time field)
     allocate(eSeries(size(eKey)))
     do i = 1, size(eKey)
       eSeries(i) = eKey(i)(index(eKey(i), ",") + 1:)
     end do
     do i = 1, size(eKey)
+      if (.not. ieee_is_finite(fVal(i))) then
+        print '(A)', "     non-finite value: " // trim(eKey(i))
+        ok = .false.
+        return
+      end if
+      if (t(i) > tEnd) cycle
       series = eSeries(i)
       peak = 0.0d0
       do j = 1, size(eKey)
