@@ -778,6 +778,11 @@ authoritative text is in the ADR; this is the quick index.
   1.7e-6). (2) `test_cross_section` and `test_crossmedium` crash (SIGSEGV)
   with gfortran 13.3 `-O2 -fopenmp`, also with an unlimited stack; they do not
   read this fixture. Not diagnosed.
+- **Check with gfortran 16.2** (2026-12-29, `-O2 -fopenmp`): 31 of 32 test
+  programs pass, including the two that crash with 13.3. `test_common_cases`
+  fails on `channel_loaded` only: 9 rows (`i1` of `ch_e1`, 203.2–204.4 µs)
+  exceed 1e-6, by at most 1.3e-6. Before 190 µs the largest difference is
+  2.5e-7. One and eight threads give identical files.
 - **Open**: both findings (roadmap, Maintenance).
 - **Lesson**: L-13.
 

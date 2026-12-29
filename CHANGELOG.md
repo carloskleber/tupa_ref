@@ -26,7 +26,8 @@ numerics, which move result files.
   2048 samples (it still held 512). The solver did not change: the old fixture
   is reproduced by running the case with `fftPoints: 512`. The end of the
   record (about the last 5 %) is the known NLT artefact and has no physical
-  meaning. Rust still misses the 1e-6 tolerance on 35 rows there.
+  meaning. Rust still misses the 1e-6 tolerance on 35 rows there, and a
+  gfortran 16.2 build on 9 rows.
 
 ### Added
 

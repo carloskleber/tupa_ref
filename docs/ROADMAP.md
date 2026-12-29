@@ -631,10 +631,13 @@ loss; corona on the fittings. V-strings and double strings are two or more
 - **Known test failures** (not regressions; see the log entries cited):
   - Rust `conformance` on `channel_loaded`: 35 of 20480 rows (`i1` of `ch_e1`,
     194.8–199.8 µs) exceed 1e-6, by at most 1.7e-6, inside the end-of-record
-    artefact of the NLT (log M3). To decide: leave the end of the record out
-    of the comparison (needs an ADR, log L-10).
+    artefact of the NLT (log M3). Fortran `test_common_cases` fails in the
+    same way with gfortran 16.2: 9 rows of the same series, 203.2–204.4 µs, at
+    most 1.3e-6. To decide: leave the end of the record out of the comparison
+    (needs an ADR, log L-10).
   - `test_cross_section` and `test_crossmedium` crash (SIGSEGV) with
-    gfortran 13.3 `-O2 -fopenmp`; not diagnosed (log M3).
+    gfortran 13.3 `-O2 -fopenmp`, and pass with gfortran 16.2; not diagnosed
+    (log M3).
   - Under the release flags of `build.sh` (fast-math), the harmonic fixtures
     of `channel_tower` and `channel_tower_gap` drift past 1e-6 and the
     `channel_loaded` transient differs (log L-02, M2). The gate runs the
