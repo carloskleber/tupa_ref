@@ -629,12 +629,6 @@ loss; corona on the fittings. V-strings and double strings are two or more
   relative error) and the 40× parity run. `K₀/K₁` follow with Phase 12
   item 2.
 - **Known test failures** (not regressions; see the log entries cited):
-  - Rust `conformance` on `channel_loaded`: 35 of 20480 rows (`i1` of `ch_e1`,
-    194.8–199.8 µs) exceed 1e-6, by at most 1.7e-6, inside the end-of-record
-    artefact of the NLT (log M3). Fortran `test_common_cases` fails in the
-    same way with gfortran 16.2: 9 rows of the same series, 203.2–204.4 µs, at
-    most 1.3e-6. To decide: leave the end of the record out of the comparison
-    (needs an ADR, log L-10).
   - `test_cross_section` and `test_crossmedium` crash (SIGSEGV) with
     gfortran 13.3 `-O2 -fopenmp`, and pass with gfortran 16.2; not diagnosed
     (log M3).
@@ -647,6 +641,10 @@ loss; corona on the fittings. V-strings and double strings are two or more
   - `test_bessel` and `test_impedance` assert NaN/Inf results and cannot run
     under `-ffinite-math-only` (log L-01).
   - GUI: `test_load_portela_mesh_element` (title `portelaMesh` vs `m`).
+- **Scale of the NLT fixture comparison** (ADR 0033). The peak that sets the
+  floor includes the record-end artefact. With the peak of the compared part,
+  Rust misses 1e-6 on `channel_tower` (10 rows) and `channel_tower_gap`
+  (2 rows), by at most 2.7e-6. Find the cause, then change the scale.
 
 ### Near-term work
 

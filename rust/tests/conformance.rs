@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tupa::potentials::compute_observations;
 use tupa::results_writer::{observation_csv, results_csv, transient_csv, transient_signals_csv};
-use tupa::transient::{transient_response, transient_signals};
+use tupa::transient::{Transform, transient_response, transient_signals};
 use tupa::{load_study, validate_study_references};
 
 fn common() -> PathBuf {
@@ -120,9 +120,15 @@ fn check_harmonic(name: &str) -> tupa::Study {
 /// matched by position with identical text fields; values within
 /// `reltol·max(|expected|, 1e-3·peak)`, peak = largest |expected| of that
 /// (quantity, id) series (same rule as `fortran/test/test_common_cases.f90`).
+///
+/// With `nlt` (cases using `transform: "nlt"`) the values after
+/// `NLT_COMPARED` of the record only have to be finite: the end of an NLT
+/// record amplifies round-off by up to N² (ADR 0033).
 type TransientRows = (String, Vec<(String, String, f64)>);
 
-fn diff_transient_csv(fresh: &str, expected: &str, reltol: f64) -> Result<(), String> {
+const NLT_COMPARED: f64 = 0.9;
+
+fn diff_transient_csv(fresh: &str, expected: &str, reltol: f64, nlt: bool) -> Result<(), String> {
     let split = |text: &str| -> Result<TransientRows, String> {
         let mut lines = text.lines();
         let head = lines.next().unwrap_or("").to_string();
@@ -157,9 +163,27 @@ fn diff_transient_csv(fresh: &str, expected: &str, reltol: f64) -> Result<(), St
         let p = peak.entry(s.clone()).or_insert(0.0_f64);
         *p = p.max(v.abs());
     }
+    let time = |key: &str| -> Result<f64, String> {
+        let t = key.split(',').next().unwrap_or("");
+        t.trim().parse().map_err(|e| format!("{key}: {e}"))
+    };
+    let mut t_end = f64::INFINITY;
+    if nlt {
+        let mut last = 0.0_f64;
+        for (k, _, _) in &er {
+            last = last.max(time(k)?);
+        }
+        t_end = NLT_COMPARED * last;
+    }
     for ((fk, _, fv), (ek, es, ev)) in fr.iter().zip(&er) {
         if fk != ek {
             return Err(format!("row key differs: {fk} vs {ek}"));
+        }
+        if !fv.is_finite() {
+            return Err(format!("{ek}: non-finite value {fv}"));
+        }
+        if time(ek)? > t_end {
+            continue;
         }
         let scale = ev.abs().max(1.0e-3 * peak[es]);
         if (fv - ev).abs() > reltol * scale {
@@ -167,6 +191,26 @@ fn diff_transient_csv(fresh: &str, expected: &str, reltol: f64) -> Result<(), St
         }
     }
     Ok(())
+}
+
+/// Pins the rule of ADR 0033 on a ten-sample record (same checks as
+/// `checkRecordEndRule` in `fortran/test/test_common_cases.f90`).
+#[test]
+fn nlt_record_end_is_not_compared() {
+    let record = |changed: usize, text: &str| {
+        let mut s = String::from("time_s,quantity,id,value\n");
+        for i in 1..=10 {
+            let v = if i == changed { text } else { "2.0" };
+            s += &format!("{i}.0,voltage,n,{v}\n");
+        }
+        s
+    };
+    let reference = record(0, "");
+    let diff = |fresh: String, nlt| diff_transient_csv(&fresh, &reference, 1.0e-6, nlt);
+    assert!(diff(record(10, "3.0"), true).is_ok());
+    assert!(diff(record(10, "3.0"), false).is_err());
+    assert!(diff(record(9, "3.0"), true).is_err());
+    assert!(diff(record(10, "NaN"), true).is_err());
 }
 
 fn check_transient_case(name: &str) {
@@ -182,6 +226,7 @@ fn check_transient_case_as(name: &str, fixture: &str) {
     let mut case = load_study(&json).expect("load");
     validate_study_references(&mut case).expect("validate");
     let spec = case.transient.clone().expect("signal block");
+    let nlt = spec.options.transform == Transform::Nlt;
     let nodes: Vec<String> = spec.sources.iter().map(|s| s.node.clone()).collect();
     let fresh = if spec.signal_names.len() > 1 {
         // A list of independent signals (ADR 0026): `signal` column
@@ -197,7 +242,7 @@ fn check_transient_case_as(name: &str, fixture: &str) {
         let r = transient_response(&mut case.study, &spec).expect("transient");
         transient_csv(&nodes, &spec.observe_nodes, &spec.observe_electrodes, &r)
     };
-    if let Err(msg) = diff_transient_csv(&fresh, &expected, 1.0e-6) {
+    if let Err(msg) = diff_transient_csv(&fresh, &expected, 1.0e-6, nlt) {
         panic!("{name}: fresh transient run differs from fixture: {msg}");
     }
 }
